@@ -6,7 +6,7 @@ Un'app per Windows che spiega in parole semplici quali programmi si collegano a 
 
 ![Anteprima con dati inventati](docs/anteprima.png)
 
-> È un prototipo.
+> È un prototipo. L'interfaccia è in italiano e in inglese: segue la lingua di Windows e si cambia con un pulsante.
 
 ## Cosa fa
 
@@ -22,7 +22,12 @@ L'app non legge il contenuto del traffico, non decifra nulla e non invia dati. L
 
 ## Avvio
 
-Serve Windows 10 o 11 a 64 bit. Non c'è nulla da installare: doppio clic su `Avvia.cmd` e conferma i permessi di amministratore. Se li rifiuti, parte in modalità limitata, senza quantità di dati.
+Serve Windows 10 o 11 a 64 bit. Non c'è nulla da installare. Conferma i permessi di amministratore; se li rifiuti, parte in modalità limitata, senza quantità di dati.
+
+- **Exe portatile:** scarica `CosaFaIlMioPc.exe` dalle [Release](https://github.com/ale-cyber-hub/CosaFaIlMioPc/releases) e aprilo. Non è ancora firmato: SmartScreen può mostrare un avviso e Smart App Control lo blocca.
+- **Dai sorgenti:** scarica il repository e fai doppio clic su `Avvia.cmd`.
+
+Cronologia e impostazioni restano nella tua cartella utente, non accanto all'exe.
 
 ## Limiti
 

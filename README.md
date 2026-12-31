@@ -1,12 +1,12 @@
-# Cosa sta facendo il mio PC?
+# What is my PC doing?
 
-*"What is my PC doing?"* A Windows app that explains, in plain language, which programs connect to the internet, to whom, how often and with how much data.
+*Cosa sta facendo il mio PC?* A Windows app that explains, in plain language, which programs connect to the internet, to whom, how often and with how much data.
 
 [Leggi in italiano](README.it.md)
 
-![Preview with made-up data](docs/anteprima.png)
+![Preview with made-up data](docs/preview.png)
 
-> Prototype. The interface is currently in Italian only.
+> Prototype. The interface is in English and Italian: it follows the Windows language, and a button switches it.
 
 ## Why
 
@@ -26,9 +26,12 @@ The app never reads traffic content, never decrypts anything and never sends dat
 
 ## Run
 
-Requires 64-bit Windows 10 or 11. Nothing to install: double-click `Avvia.cmd` and accept the administrator prompt. If you decline, the app runs in a limited mode without data amounts.
+Requires 64-bit Windows 10 or 11. Nothing to install. Accept the administrator prompt; if you decline, the app runs in a limited mode without data amounts.
 
-The C# sources are compiled in memory at each start, so what runs is the code you can read.
+- **Portable exe:** download `CosaFaIlMioPc.exe` from [Releases](https://github.com/ale-cyber-hub/CosaFaIlMioPc/releases) and open it. It is not signed yet, so SmartScreen may warn you, and Smart App Control blocks it.
+- **From source:** download the repository and double-click `Avvia.cmd`. The C# sources are compiled in memory at each start, so what runs is the code you can read.
+
+History and settings stay in your user folder, not next to the exe.
 
 ## Limitations
 
@@ -43,13 +46,16 @@ The C# sources are compiled in memory at each start, so what runs is the code yo
     powershell -ExecutionPolicy Bypass -File test\Prova.ps1
     powershell -ExecutionPolicy Bypass -File strumenti\AggiornaIntervalli.ps1
 
-The first command runs the tests. The second refreshes `dati/intervalli.txt` from the address lists published by Amazon, Cloudflare, Fastly, GitHub, Google and Microsoft.
+    powershell -ExecutionPolicy Bypass -File strumenti\CreaExe.ps1
+
+The first command runs the tests. The second refreshes `dati/intervalli.txt` from the address lists published by Amazon, Cloudflare, Fastly, GitHub, Google and Microsoft. The third builds `dist\CosaFaIlMioPc.exe` with the compiler included in Windows.
 
 | Path | Contents |
 |---|---|
 | `src/Rete.cs` | Windows events (ETW), TCP table, DNS cache |
 | `src/Modello.cs` | Counters and plain-language explanations |
 | `src/Storico.cs` | History and company lookup |
+| `src/Lingua.cs` | English and Italian |
 | `src/Tema.cs`, `src/Finestra.cs` | Interface |
 
 ## License

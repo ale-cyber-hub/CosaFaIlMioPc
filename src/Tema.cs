@@ -58,17 +58,25 @@ namespace CosaFaIlMioPc
 
         public static Icon Icona()
         {
-            using (Bitmap b = new Bitmap(32, 32))
+            using (Bitmap b = Disegno(32)) return Icon.FromHandle(b.GetHicon());
+        }
+
+        public static Bitmap Disegno(int lato)
+        {
+            Bitmap b = new Bitmap(lato, lato);
             using (Graphics g = Graphics.FromImage(b))
             using (Font f = new Font("Consolas", 19, FontStyle.Bold, GraphicsUnit.Pixel))
             using (Pen p = new Pen(Neon, 2))
             using (Brush n = new SolidBrush(Neon))
             {
+                g.ScaleTransform(lato / 32f, lato / 32f);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
                 g.Clear(Sfondo);
                 g.DrawRectangle(p, 1, 1, 29, 29);
                 g.DrawString(">_", f, n, 2, 4);
-                return Icon.FromHandle(b.GetHicon());
             }
+            return b;
         }
     }
 
@@ -166,7 +174,7 @@ namespace CosaFaIlMioPc
             }
 
             int x = (int)(20 * k), y = (int)(20 * k);
-            const string t = "COSA STA FACENDO IL MIO PC?";
+            string t = Lingua.T("COSA STA FACENDO IL MIO PC?", "WHAT IS MY PC DOING?");
             using (SolidBrush alone = new SolidBrush(Color.FromArgb(34, Tema.Neon)))
             using (SolidBrush pieno2 = new SolidBrush(Tema.Neon))
             using (SolidBrush tenue = new SolidBrush(Tema.Testo))

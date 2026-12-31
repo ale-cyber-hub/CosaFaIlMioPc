@@ -8,5 +8,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - shell: powershell
+      - name: Logica
+        shell: powershell
         run: .\test\Prova.ps1
+      - name: Crea l'exe portatile
+        shell: powershell
+        run: .\strumenti\CreaExe.ps1
+      - name: Prova l'exe
+        shell: powershell
+        run: .\test\ProvaExe.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CosaFaIlMioPc
+          path: dist/CosaFaIlMioPc.exe
+          if-no-files-found: error

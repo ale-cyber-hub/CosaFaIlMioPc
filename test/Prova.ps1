@@ -1,6 +1,7 @@
 # Prove della logica, senza permessi speciali.
 . (Join-Path $PSScriptRoot '..\Carica.ps1')
 $script:errori = 0
+[CosaFaIlMioPc.Lingua]::Inglese = $false
 function Assert-Equal($nome, $atteso, $avuto) {
     if ("$atteso" -ceq "$avuto") { "ok      $nome" } else { $script:errori++; "ERRORE  $nome - atteso '$atteso', avuto '$avuto'" }
 }
@@ -55,6 +56,12 @@ Assert-Equal 'intervallo regolare' 60 ([CosaFaIlMioPc.Spiegazioni]::Regolarita($
 Assert-Equal 'tre osservazioni' 3 ([CosaFaIlMioPc.Spiegazioni]::Osservazioni($p).Count)
 $frase = [CosaFaIlMioPc.Spiegazioni]::Descrivi($p, $t, $t.AddMinutes(9), $true, [NullString]::Value)
 Assert-Equal 'frase' $true ($frase.StartsWith("Prog1 ha usato 8 collegamenti da quando hai aperto questa finestra verso Spotify. In tutto ha inviato 60,0 MB e ricevuto 0 byte."))
+[CosaFaIlMioPc.Lingua]::Inglese = $true
+$frase = [CosaFaIlMioPc.Spiegazioni]::Descrivi($p, $t, $t.AddMinutes(9), $true, 'today')
+Assert-Equal 'frase in inglese' $true ($frase.StartsWith('Prog1 used 8 connections today to Spotify. In total it sent 60.0 MB and received 0 bytes.'))
+Assert-Equal 'nessuna parola italiana' $false ($frase -match 'Da notare|inviato|collega|circa')
+Assert-Equal 'azienda in inglese' 'Fastly (hosts other services)' ([CosaFaIlMioPc.Lingua]::Mostra('Fastly (ospita servizi di altri)'))
+[CosaFaIlMioPc.Lingua]::Inglese = $false
 Assert-Equal 'dominio simile non confuso' '' ([CosaFaIlMioPc.Spiegazioni]::Gestore('notgoogle.com'))
 Assert-Equal 'rete locale' 'True False' "$([CosaFaIlMioPc.Registro]::ReteLocale((& $ip '172.20.1.1'))) $([CosaFaIlMioPc.Registro]::ReteLocale((& $ip '172.40.1.1')))"
 Assert-Equal 'chiave stabile' $true ([CosaFaIlMioPc.Processi]::ChiaveStabile('C:\A_1.2.3\x.exe') -ceq [CosaFaIlMioPc.Processi]::ChiaveStabile('C:\A_1.10.0\x.exe'))

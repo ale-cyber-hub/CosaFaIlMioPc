@@ -7,6 +7,7 @@ namespace CosaFaIlMioPc
     using System.IO;
     using System.Linq;
     using System.Net;
+    using System.Reflection;
     using System.Text;
 
     /// <summary>A chi appartengono gli indirizzi, da un elenco incluso nel progetto: nessuna richiesta in rete.</summary>
@@ -15,10 +16,13 @@ namespace CosaFaIlMioPc
         readonly Dictionary<int, Dictionary<string, string>> perLunghezza = new Dictionary<int, Dictionary<string, string>>();
         int[] lunghezze = new int[0]; // dalla più precisa alla più ampia
 
+        /// <param name="file">null: l'elenco è dentro l'exe portatile.</param>
         public static Intervalli Leggi(string file)
         {
             Intervalli r = new Intervalli();
-            foreach (string riga in File.ReadAllLines(file, Encoding.UTF8))
+            using (Stream s = file == null ? Assembly.GetExecutingAssembly().GetManifestResourceStream("intervalli.txt") : File.OpenRead(file))
+            using (StreamReader l = new StreamReader(s, Encoding.UTF8))
+            for (string riga = l.ReadLine(); riga != null; riga = l.ReadLine())
             {
                 string[] v = riga.Split('\t');
                 if (v.Length == 2 && !riga.StartsWith("#", StringComparison.Ordinal)) r.Aggiungi(v[0], v[1]);
@@ -119,7 +123,7 @@ namespace CosaFaIlMioPc
             }
         }
 
-        static string Chiave(DateTime g, string programma, Destinazione d) { return g.ToString("yyyyMMdd", Inv) + "|" + programma + "|" + d.Etichetta; }
+        static string Chiave(DateTime g, string programma, Destinazione d) { return g.ToString("yyyyMMdd", Inv) + "|" + programma + "|" + (d.Locale ? "L|" : "") + (d.Nome ?? d.Indirizzo); }
         static DateTime Data(string s) { return DateTime.ParseExact(s, "s", Inv); }
 
         /// <summary>true se il programma non era mai stato visto e la cronologia ha almeno un giorno.</summary>
@@ -215,6 +219,21 @@ namespace CosaFaIlMioPc
             nomi.Clear();
             Inizio = ora;
             cambiata = false;
+        }
+
+        /// <summary>"it", "en" oppure null se l'utente non ha scelto.</summary>
+        public string LinguaScelta
+        {
+            get
+            {
+                string f = Path.Combine(cartella, "lingua");
+                return System.IO.File.Exists(f) ? System.IO.File.ReadAllText(f).Trim() : null;
+            }
+            set
+            {
+                Directory.CreateDirectory(cartella);
+                System.IO.File.WriteAllText(Path.Combine(cartella, "lingua"), value);
+            }
         }
 
         /// <summary>Scelta dell'utente, ricordata con un file vuoto.</summary>

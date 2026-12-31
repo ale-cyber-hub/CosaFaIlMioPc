@@ -34,8 +34,8 @@ namespace CosaFaIlMioPc
         {
             get
             {
-                if (Locale) return "Rete locale (" + Indirizzo + ")";
-                return Nome ?? "Nome sconosciuto (" + Indirizzo + ")";
+                if (Locale) return Lingua.T("Rete locale (", "Local network (") + Indirizzo + ")";
+                return Nome ?? Lingua.T("Nome sconosciuto (", "Unknown name (") + Indirizzo + ")";
             }
         }
     }
@@ -303,7 +303,7 @@ namespace CosaFaIlMioPc
     public static class Spiegazioni
     {
         const long MB = 1024 * 1024;
-        static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+        static CultureInfo It { get { return Lingua.Cultura; } }
 
         // Elenco volutamente corto: meglio nessun nome che un nome sbagliato.
         static readonly string[,] Gestori =
@@ -344,18 +344,18 @@ namespace CosaFaIlMioPc
 
         public static string Dati(long b)
         {
-            if (b < 1024) return b + " byte";
+            if (b < 1024) return b + Lingua.T(" byte", " bytes");
             if (b < MB) return (b / 1024.0).ToString("0", It) + " KB";
             if (b < 1024 * MB) return (b / (double)MB).ToString("0.0", It) + " MB";
             return (b / (1024.0 * MB)).ToString("0.00", It) + " GB";
         }
 
-        static string Collegamenti(int n) { return n == 1 ? "un collegamento" : n + " collegamenti"; }
+        static string Collegamenti(int n) { return n == 1 ? Lingua.T("un collegamento", "one connection") : n + Lingua.T(" collegamenti", " connections"); }
 
         static string Durata(double secondi)
         {
-            if (secondi < 90) return Math.Round(secondi) + " secondi";
-            return Math.Round(secondi / 60) + " minuti";
+            if (secondi < 90) return Math.Round(secondi) + Lingua.T(" secondi", " seconds");
+            return Math.Round(secondi / 60) + Lingua.T(" minuti", " minutes");
         }
 
         /// <summary>Intervallo medio in secondi se i collegamenti sono regolari, altrimenti 0.</summary>
@@ -375,33 +375,38 @@ namespace CosaFaIlMioPc
         public static string Descrivi(Programma p, DateTime inizio, DateTime ora, bool completa, string periodo)
         {
             StringBuilder s = new StringBuilder();
+            string nome = Lingua.Mostra(p.Id.Nome);
             bool oltreOra = (ora - inizio).TotalMinutes >= 60;
             int recenti = p.Destinazioni.Sum(d => d.Orari.Count(t => t > ora.AddHours(-1)));
-            if (periodo == null && oltreOra && recenti == 0) s.Append(p.Id.Nome + " non ha aperto nuovi collegamenti nell'ultima ora.");
+            if (periodo == null && oltreOra && recenti == 0) s.Append(nome + Lingua.T(" non ha aperto nuovi collegamenti nell'ultima ora.", " has not opened new connections in the last hour."));
             else
             {
-                s.Append(p.Id.Nome + " ha usato " + Collegamenti(periodo == null && oltreOra ? recenti : p.Connessioni));
-                s.Append(periodo != null ? " " + periodo : oltreOra ? " nell'ultima ora" : " da quando hai aperto questa finestra");
+                s.Append(nome + Lingua.T(" ha usato ", " used ") + Collegamenti(periodo == null && oltreOra ? recenti : p.Connessioni));
+                s.Append(periodo != null ? " " + periodo : oltreOra ? Lingua.T(" nell'ultima ora", " in the last hour") : Lingua.T(" da quando hai aperto questa finestra", " since you opened this window"));
                 Destinazione prima = p.Destinazioni.FirstOrDefault(d => !d.Locale) ?? p.Destinazioni.FirstOrDefault();
                 if (prima != null)
                 {
-                    string verso = prima.Locale ? "dispositivi della tua rete" : prima.Nome != null ? (Gestore(prima.Nome) ?? prima.Nome)
-                        : prima.Gestore != null ? "un server di " + prima.Gestore : "un server di cui non conosco il nome";
-                    s.Append((p.Destinazioni.Count > 1 ? ", soprattutto verso " : " verso ") + verso);
+                    string verso = prima.Locale ? Lingua.T("dispositivi della tua rete", "devices on your network") : prima.Nome != null ? (Lingua.Mostra(Gestore(prima.Nome)) ?? prima.Nome)
+                        : prima.Gestore != null ? Lingua.T("un server di ", "a server run by ") + Lingua.Mostra(prima.Gestore) : Lingua.T("un server di cui non conosco il nome", "a server whose name I don't know");
+                    s.Append((p.Destinazioni.Count > 1 ? Lingua.T(", soprattutto verso ", ", mostly to ") : Lingua.T(" verso ", " to ")) + verso);
                 }
                 s.Append(".");
             }
-            if (completa) s.Append(" In tutto ha inviato " + Dati(p.Inviati) + " e ricevuto " + Dati(p.Ricevuti) + ".");
+            if (completa) s.Append(Lingua.T(" In tutto ha inviato ", " In total it sent ") + Dati(p.Inviati) + Lingua.T(" e ricevuto ", " and received ") + Dati(p.Ricevuti) + ".");
             s.AppendLine().AppendLine();
 
-            if (Browser.Contains(p.Id.File ?? "")) s.AppendLine("È un browser: è normale che contatti molti siti, anche diversi da quelli che visiti, perché le pagine caricano immagini, pubblicità e statistiche da altri server.");
+            if (Browser.Contains(p.Id.File ?? "")) s.AppendLine(Lingua.T("È un browser: è normale che contatti molti siti, anche diversi da quelli che visiti, perché le pagine caricano immagini, pubblicità e statistiche da altri server.",
+                "This is a browser. It normally contacts many sites, including ones you didn't visit, because pages load images, ads and analytics from other servers."));
             else if (Vpn(p.Id))
-                s.AppendLine("Sembra una VPN: fa passare il traffico degli altri programmi, quindi gli stessi dati possono comparire due volte, qui e nel programma che li usa.");
-            else if (p.Id.Nome == "Servizi di Windows" || p.Id.Chiave == "sistema") s.AppendLine("Fa parte di Windows, che si collega per aggiornamenti, orario e altre funzioni. Più servizi sono riuniti in questa voce.");
-            else if (p.Id.Chiave == "?") s.AppendLine("Erano già chiusi quando ho provato a riconoscerli.");
-            else s.AppendLine("Non ho abbastanza elementi per dire se è il comportamento abituale di questo programma.");
+                s.AppendLine(Lingua.T("Sembra una VPN: fa passare il traffico degli altri programmi, quindi gli stessi dati possono comparire due volte, qui e nel programma che li usa.",
+                    "This looks like a VPN. It carries traffic for other programs, so the same data can appear twice: here and in the program using it."));
+            else if (p.Id.Nome == "Servizi di Windows" || p.Id.Chiave == "sistema") s.AppendLine(Lingua.T("Fa parte di Windows, che si collega per aggiornamenti, orario e altre funzioni. Più servizi sono riuniti in questa voce.",
+                "This is part of Windows, which connects for updates, time and other features. Several services are grouped here."));
+            else if (p.Id.Chiave == "?") s.AppendLine(Lingua.T("Erano già chiusi quando ho provato a riconoscerli.", "They had already closed when I tried to identify them."));
+            else s.AppendLine(Lingua.T("Non ho abbastanza elementi per dire se è il comportamento abituale di questo programma.",
+                "I don't have enough information to say whether this is usual for this program."));
 
-            foreach (string o in Osservazioni(p)) s.AppendLine().AppendLine("Da notare: " + o);
+            foreach (string o in Osservazioni(p)) s.AppendLine().AppendLine(Lingua.T("Da notare: ", "Worth noting: ") + o);
             if (p.Id.Percorso != null) s.AppendLine().Append("File: " + p.Id.Percorso);
             return s.ToString().TrimEnd();
         }
@@ -410,16 +415,19 @@ namespace CosaFaIlMioPc
         {
             List<string> r = new List<string>();
             if (p.InviatiDaInattivo > 50 * MB)
-                r.Add("ha inviato " + Dati(p.InviatiDaInattivo) + " mentre non usavi mouse e tastiera. Può essere un backup o una sincronizzazione: controlla se te lo aspetti.");
+                r.Add(Lingua.T("ha inviato ", "it sent ") + Dati(p.InviatiDaInattivo) + Lingua.T(" mentre non usavi mouse e tastiera. Può essere un backup o una sincronizzazione: controlla se te lo aspetti.",
+                    " while you weren't using the mouse or keyboard. It may be a backup or a sync: check whether you expect it."));
             long inviati = p.Destinazioni.Where(d => !d.Locale).Sum(d => d.Inviati), ricevuti = p.Destinazioni.Where(d => !d.Locale).Sum(d => d.Ricevuti);
             if (inviati > 50 * MB && inviati > 3 * ricevuti)
-                r.Add("ha inviato molti più dati di quanti ne abbia ricevuti. È normale se carica file, fa backup o videochiamate.");
+                r.Add(Lingua.T("ha inviato molti più dati di quanti ne abbia ricevuti. È normale se carica file, fa backup o videochiamate.",
+                    "it sent much more data than it received. That is normal for file uploads, backups and video calls."));
             foreach (Destinazione d in p.Destinazioni.Where(d => !d.Locale))
             {
                 double ogni = Regolarita(d.Orari);
                 if (ogni > 0)
                 {
-                    r.Add("si collega a " + d.Etichetta + " a intervalli regolari, circa ogni " + Durata(ogni) + ". Spesso serve a controllare novità o aggiornamenti; da solo non indica un problema.");
+                    r.Add(Lingua.T("si collega a ", "it connects to ") + d.Etichetta + Lingua.T(" a intervalli regolari, circa ogni ", " at regular intervals, about every ") + Durata(ogni)
+                        + Lingua.T(". Spesso serve a controllare novità o aggiornamenti; da solo non indica un problema.", ". This is often a check for news or updates and is not a problem in itself."));
                     break;
                 }
             }

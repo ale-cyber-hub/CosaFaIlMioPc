@@ -3,6 +3,7 @@ namespace CosaFaIlMioPc
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Diagnostics;
     using System.Drawing;
     using System.IO;
     using System.Linq;
@@ -18,8 +19,9 @@ namespace CosaFaIlMioPc
         [DllImport("user32.dll")]
         static extern bool GetLastInputInfo(ref UltimoInput u);
 
-        static readonly string[] NomiPeriodi = { "Adesso", "Oggi", "7 giorni", "30 giorni" };
-        static readonly string[] FrasiPeriodi = { null, "oggi", "negli ultimi 7 giorni", "negli ultimi 30 giorni" };
+        static string[] NomiPeriodi() { return Lingua.T("Adesso|Oggi|7 giorni|30 giorni", "Now|Today|7 days|30 days").Split('|'); }
+        static string FrasePeriodo(int i) { return i == 0 ? null : Lingua.T("|oggi|negli ultimi 7 giorni|negli ultimi 30 giorni", "|today|in the last 7 days|in the last 30 days").Split('|')[i]; }
+        public static string Titolo { get { return Lingua.T("Cosa sta facendo il mio PC?", "What is my PC doing?"); } }
         static readonly int[] Giorni = { 0, 1, 7, 30 };
 
         readonly Registro registro;
@@ -31,6 +33,8 @@ namespace CosaFaIlMioPc
         readonly TextBox testo = new TextBox();
         readonly Label stato = new Label();
         readonly CheckBox conserva = new CheckBox();
+        readonly Button cancella = new Button(), cambiaLingua = new Button();
+        readonly List<RadioButton> periodi = new List<RadioButton>();
         readonly NotifyIcon notifica = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly HashSet<string> nuovi = new HashSet<string>();
@@ -47,16 +51,17 @@ namespace CosaFaIlMioPc
         {
             Tema.Prepara();
             Intervalli intervalli = new Intervalli();
-            try { intervalli = Intervalli.Leggi(Path.Combine(cartellaApp, "dati", "intervalli.txt")); }
-            catch (IOException) { avviso = "Elenco delle aziende non trovato. "; }
+            try { intervalli = Intervalli.Leggi(cartellaApp == null ? null : Path.Combine(cartellaApp, "dati", "intervalli.txt")); }
+            catch (IOException) { avviso = Lingua.T("Elenco delle aziende non trovato. ", "Company list not found. "); }
             processi = new Processi();
             registro = new Registro(processi.Trova, intervalli);
             storico = new Storico(cartellaDati, inizio);
             registro.NomiNoti(storico.NomiRicordati(), true);
+            string lingua = storico.LinguaScelta;
+            if (lingua != null) Lingua.Inglese = lingua == "en";
 
             float k;
             using (Graphics g = CreateGraphics()) k = g.DpiX / 96f;
-            Text = "Cosa sta facendo il mio PC?";
             Icon = Tema.Icona();
             Font = Tema.Carattere(10f, FontStyle.Regular);
             BackColor = Tema.Sfondo;
@@ -70,8 +75,6 @@ namespace CosaFaIlMioPc
             siti = new ListaMatrix(k);
             Colonne(programmi, k, "Programma", 235, "Collegam.", 92, "Inviati", 88, "Ricevuti", 92);
             Colonne(siti, k, "Si collega a", 220, "Azienda", 150, "Volte", 64, "Inviati", 88, "Ricevuti", 92);
-            programmi.AccessibleName = "Programmi collegati a internet";
-            siti.AccessibleName = "Destinazioni del programma scelto";
 
             testo.Multiline = true;
             testo.ReadOnly = true;
@@ -81,7 +84,6 @@ namespace CosaFaIlMioPc
             testo.ScrollBars = ScrollBars.Vertical;
             testo.Font = Tema.Carattere(10.5f, FontStyle.Regular);
             testo.Dock = DockStyle.Fill;
-            testo.AccessibleName = "Spiegazione";
             testo.HandleCreated += delegate { Tema.BarreScure(testo); };
 
             Panel riquadro = new Panel { Dock = DockStyle.Top, Height = (int)(250 * k), Padding = new Padding((int)(16 * k)) };
@@ -107,7 +109,7 @@ namespace CosaFaIlMioPc
             Controls.Add(stato);
 
             notifica.Icon = Icon;
-            notifica.Text = Text;
+            Testi();
             notifica.Visible = true;
             notifica.BalloonTipClicked += delegate { Mostra(); };
             notifica.MouseClick += delegate { Mostra(); };
@@ -132,18 +134,46 @@ namespace CosaFaIlMioPc
             };
         }
 
+        void Testi()
+        {
+            Text = notifica.Text = Titolo;
+            string[] nomi = NomiPeriodi();
+            for (int i = 0; i < periodi.Count; i++) periodi[i].Text = nomi[i];
+            conserva.Text = Lingua.T("Conserva la cronologia", "Keep history");
+            cancella.Text = Lingua.T("Cancella cronologia", "Delete history");
+            cambiaLingua.Text = Lingua.T("English", "Italiano");
+            string[] a = Lingua.T("Programma|Collegam.|Inviati|Ricevuti", "Program|Connect.|Sent|Received").Split('|');
+            string[] b = Lingua.T("Si collega a|Azienda|Volte|Inviati|Ricevuti", "Connects to|Company|Times|Sent|Received").Split('|');
+            for (int i = 0; i < a.Length; i++) programmi.Columns[i].Text = a[i];
+            for (int i = 0; i < b.Length; i++) siti.Columns[i].Text = b[i];
+            programmi.AccessibleName = Lingua.T("Programmi collegati a internet", "Programs connected to the internet");
+            siti.AccessibleName = Lingua.T("Destinazioni del programma scelto", "Destinations of the selected program");
+            testo.AccessibleName = Lingua.T("Spiegazione", "Explanation");
+        }
+
+        void CambiaLingua()
+        {
+            Lingua.Inglese = !Lingua.Inglese;
+            try { storico.LinguaScelta = Lingua.Inglese ? "en" : "it"; }
+            catch (IOException) { }                 // vale comunque fino alla chiusura
+            catch (UnauthorizedAccessException) { }
+            Testi();
+            Sottotitolo(registro.Copia());
+            Disegna();
+        }
+
         Control Comandi(float k)
         {
             FlowLayoutPanel barra = new FlowLayoutPanel { Dock = DockStyle.Top, Height = (int)(50 * k), BackColor = Tema.Riga, Padding = new Padding((int)(12 * k), (int)(8 * k), 0, 0), WrapContents = false };
-            for (int i = 0; i < NomiPeriodi.Length; i++)
+            for (int i = 0; i < Giorni.Length; i++)
             {
                 int questo = i;
-                RadioButton b = new RadioButton { Text = NomiPeriodi[i], Appearance = Appearance.Button, Checked = i == 0, TextAlign = ContentAlignment.MiddleCenter };
+                RadioButton b = new RadioButton { Appearance = Appearance.Button, Checked = i == 0, TextAlign = ContentAlignment.MiddleCenter };
                 b.CheckedChanged += delegate { if (b.Checked) { periodo = questo; Disegna(); } };
                 b.FlatAppearance.CheckedBackColor = Tema.Scelta;
+                periodi.Add(b);
                 barra.Controls.Add(Piatto(b, k, 104));
             }
-            conserva.Text = "Conserva la cronologia";
             conserva.Checked = storico.Conserva;
             conserva.AutoSize = true;
             conserva.Margin = new Padding((int)(26 * k), (int)(6 * k), (int)(14 * k), 0);
@@ -154,16 +184,17 @@ namespace CosaFaIlMioPc
                 catch (UnauthorizedAccessException ex) { avvisoFile = "Scelta non salvata: " + ex.Message + " "; }
             };
             barra.Controls.Add(conserva);
-            Button cancella = new Button { Text = "Cancella cronologia" };
             cancella.Click += delegate
             {
-                if (MessageBox.Show(this, "Elimino tutta la cronologia salvata su questo PC? Non si può annullare.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                if (MessageBox.Show(this, Lingua.T("Elimino tutta la cronologia salvata su questo PC? Non si può annullare.", "Delete all history saved on this PC? This cannot be undone."), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 try { storico.Cancella(DateTime.Now); avvisoFile = ""; }
                 catch (IOException ex) { avvisoFile = "Cronologia non cancellata: " + ex.Message + " "; }
                 catch (UnauthorizedAccessException ex) { avvisoFile = "Cronologia non cancellata: " + ex.Message + " "; }
                 Disegna();
             };
             barra.Controls.Add(Piatto(cancella, k, 178));
+            cambiaLingua.Click += delegate { CambiaLingua(); };
+            barra.Controls.Add(Piatto(cambiaLingua, k, 96));
             return barra;
         }
 
@@ -200,7 +231,7 @@ namespace CosaFaIlMioPc
                         delegate(EventoRete e) { registro.Rete(e, DateTime.Now, inattivo, false); },
                         registro.Dns, processi.Avviato);
                 }
-                catch (Win32Exception ex) { avviso += "Raccolta completa non riuscita: " + ex.Message + " "; }
+                catch (Win32Exception ex) { avviso += Lingua.T("Raccolta completa non riuscita: ", "Full monitoring failed: ") + ex.Message + " "; }
             }
             LeggiNomi();
             Fotografa(); // connessioni già aperte prima dell'avvio
@@ -222,7 +253,7 @@ namespace CosaFaIlMioPc
         void Fotografa()
         {
             try { foreach (EventoRete e in TabellaTcp.Leggi()) registro.Rete(e, DateTime.Now, false, true); }
-            catch (Win32Exception ex) { avviso = "Lettura delle connessioni non riuscita: " + ex.Message + " "; }
+            catch (Win32Exception ex) { avviso = Lingua.T("Lettura delle connessioni non riuscita: ", "Could not read connections: ") + ex.Message + " "; }
         }
 
         void Salva()
@@ -246,8 +277,8 @@ namespace CosaFaIlMioPc
             List<Identita> mai = registro.Versa(storico, ora);
             foreach (Identita id in mai) nuovi.Add(id.Chiave);
             if (mai.Count > 0)
-                notifica.ShowBalloonTip(8000, mai.Count == 1 ? "Un programma nuovo si è collegato" : mai.Count + " programmi nuovi si sono collegati",
-                    string.Join(", ", mai.Select(i => i.Nome).Take(4)) + ". È la prima volta che lo vedo: controlla se te lo aspetti.", ToolTipIcon.Info);
+                notifica.ShowBalloonTip(8000, mai.Count == 1 ? Lingua.T("Un programma nuovo si è collegato", "A new program connected") : mai.Count + Lingua.T(" programmi nuovi si sono collegati", " new programs connected"),
+                    string.Join(", ", mai.Select(i => Lingua.Mostra(i.Nome)).Take(4)) + Lingua.T(". È la prima volta che lo vedo: controlla se te lo aspetti.", ". I haven't seen it before: check whether you expect it."), ToolTipIcon.Info);
             if (giri % 60 == 0) Salva();
 
             // La VPN trasporta il traffico degli altri: si esclude per non contarlo due volte.
@@ -258,11 +289,19 @@ namespace CosaFaIlMioPc
                 testata.Velocita = "↓ " + Spiegazioni.Dati((long)((giu - primaRicevuti) / sec)) + "/s  ↑ " + Spiegazioni.Dati((long)((su - primaInviati) / sec)) + "/s";
                 testata.Campione((long)((su + giu - primaInviati - primaRicevuti) / sec));
             }
-            else if (etw == null) testata.Velocita = "MODALITÀ LIMITATA";
             primaInviati = su; primaRicevuti = giu; ultimoGiro = ora;
-            int attivi = vivi.Count(p => p.Ultima > ora.AddSeconds(-30));
-            testata.Sotto = etw == null ? vivi.Count + " programmi collegati" : attivi == 1 ? "un programma attivo adesso" : attivi + " programmi attivi adesso";
+            Sottotitolo(vivi);
             Disegna(vivi);
+        }
+
+        void Sottotitolo(List<Programma> vivi)
+        {
+            if (etw == null) testata.Velocita = Lingua.T("MODALITÀ LIMITATA", "LIMITED MODE");
+            DateTime limite = DateTime.Now.AddSeconds(-30);
+            int n = etw == null ? vivi.Count : vivi.Count(p => p.Ultima > limite);
+            testata.Sotto = n == 1 ? Lingua.T("un programma", "one program") : n + Lingua.T(" programmi", " programs");
+            testata.Sotto += etw == null ? (n == 1 ? Lingua.T(" collegato", " connected") : Lingua.T(" collegati", " connected"))
+                : n == 1 ? Lingua.T(" attivo adesso", " active now") : Lingua.T(" attivi adesso", " active now");
         }
 
         void Disegna() { Disegna(registro.Copia()); }
@@ -275,7 +314,7 @@ namespace CosaFaIlMioPc
             aggiornando = true;
             Riempi(programmi, ultimi.Select(p => new[]
             {
-                p.Id.Chiave, (nuovi.Contains(p.Id.Chiave) ? "[NUOVO] " : "") + p.Id.Nome + (doppi.Contains(p.Id.Nome) ? " (" + p.Id.File + ")" : ""),
+                p.Id.Chiave, (nuovi.Contains(p.Id.Chiave) ? Lingua.T("[NUOVO] ", "[NEW] ") : "") + Lingua.Mostra(p.Id.Nome) + (doppi.Contains(p.Id.Nome) ? " (" + p.Id.File + ")" : ""),
                 p.Connessioni.ToString(), Quanti(p.Inviati), Quanti(p.Ricevuti)
             }).ToList(), scelto);
             aggiornando = false;
@@ -288,9 +327,10 @@ namespace CosaFaIlMioPc
 
             string errore = avviso + avvisoFile + (etw != null && etw.UltimoErrore != null ? etw.UltimoErrore + " " : "");
             stato.ForeColor = errore == "" ? Tema.Tenue : Tema.Ambra;
-            stato.Text = errore + (etw == null ? "Senza permessi di amministratore non vedo le quantità di dati, i collegamenti brevi e parte dei nomi."
-                : "Non leggo mai il contenuto del traffico. Nessun dato lascia questo PC."
-                + (DateTime.Now - storico.Inizio < TimeSpan.FromDays(1) ? " Sto imparando i tuoi programmi: avvisi da domani." : ""));
+            stato.Text = errore + (etw == null ? Lingua.T("Senza permessi di amministratore non vedo le quantità di dati, i collegamenti brevi e parte dei nomi.",
+                    "Without administrator rights I can't see data amounts, brief connections and some names.")
+                : Lingua.T("Non leggo mai il contenuto del traffico. Nessun dato lascia questo PC.", "I never read traffic content. No data leaves this PC.")
+                + (DateTime.Now - storico.Inizio < TimeSpan.FromDays(1) ? Lingua.T(" Sto imparando i tuoi programmi: avvisi da domani.", " Learning your programs: alerts start tomorrow.") : ""));
         }
 
         string Quanti(long b) { return etw == null && (periodo == 0 || b == 0) ? "n/d" : Spiegazioni.Dati(b); }
@@ -299,16 +339,16 @@ namespace CosaFaIlMioPc
         {
             Programma p = ultimi.FirstOrDefault(x => x.Id.Chiave == scelto);
             string t;
-            if (p == null) t = periodo == 0 ? "Nessun programma si è ancora collegato." : "Nessun dato per questo periodo.";
+            if (p == null) t = periodo == 0 ? Lingua.T("Nessun programma si è ancora collegato.", "No program has connected yet.") : Lingua.T("Nessun dato per questo periodo.", "No data for this period.");
             else
             {
-                t = Spiegazioni.Descrivi(p, inizio, DateTime.Now, periodo == 0 ? etw != null : p.Inviati + p.Ricevuti > 0, FrasiPeriodi[periodo]);
+                t = Spiegazioni.Descrivi(p, inizio, DateTime.Now, periodo == 0 ? etw != null : p.Inviati + p.Ricevuti > 0, FrasePeriodo(periodo));
                 DateTime? prima = storico.PrimaVolta(p.Id.Chiave);
-                if (prima != null) t += Environment.NewLine + "Visto la prima volta: " + prima.Value.ToString("dd/MM/yyyy HH:mm");
+                if (prima != null) t += Environment.NewLine + Lingua.T("Visto la prima volta: ", "First seen: ") + prima.Value.ToString("d MMM yyyy, HH:mm", Lingua.Cultura);
             }
             if (testo.Text != t) testo.Text = t;
             Riempi(siti, p == null ? new List<string[]>() : p.Destinazioni.Take(300).Select(d => new[]
-                { d.Etichetta, d.Etichetta, d.Gestore ?? "", d.Connessioni.ToString(), Quanti(d.Inviati), Quanti(d.Ricevuti) }).ToList(), null);
+                { d.Etichetta, d.Etichetta, Lingua.Mostra(d.Gestore) ?? "", d.Connessioni.ToString(), Quanti(d.Inviati), Quanti(d.Ricevuti) }).ToList(), null);
         }
 
         // Aggiorna solo le celle cambiate, così l'elenco non sfarfalla e non perde la posizione.
@@ -334,14 +374,31 @@ namespace CosaFaIlMioPc
         [DllImport("user32.dll")]
         static extern bool SetProcessDPIAware();
 
+        /// <summary>Ingresso dell'exe portatile. Con --limited non chiede i permessi di amministratore.</summary>
+        [STAThread]
+        public static void Main(string[] argomenti)
+        {
+            bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+            if (!admin && !argomenti.Contains("--limited"))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(Application.ExecutablePath) { Verb = "runas", UseShellExecute = true });
+                    return;
+                }
+                catch (Win32Exception) { } // permesso rifiutato: si continua in modalità limitata
+            }
+            Avvia(null);
+        }
+
+        /// <param name="cartellaApp">Cartella dei sorgenti, oppure null se si usa l'exe.</param>
         public static void Avvia(string cartellaApp)
         {
-            const string titolo = "Cosa sta facendo il mio PC?";
             Mutex m;
             bool prima;
             try { m = new Mutex(true, "CosaFaIlMioPc-aperta", out prima); }
             catch (UnauthorizedAccessException) { m = null; prima = false; } // aperta come amministratore
-            if (!prima) MessageBox.Show("L'app è già aperta.", titolo);
+            if (!prima) MessageBox.Show(Lingua.T("L'app è già aperta.", "The app is already open."), Finestra.Titolo);
             else
             {
                 SetProcessDPIAware();
