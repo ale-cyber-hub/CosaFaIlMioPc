@@ -239,6 +239,17 @@ namespace CosaFaIlMioPc
         protected override void OnClientSizeChanged(EventArgs e)
         {
             base.OnClientSizeChanged(e);
+            Adatta();
+            // Ancora dopo il ridisegno: altrimenti resta una barra orizzontale quando compare quella verticale.
+            if (IsHandleCreated) BeginInvoke((Action)delegate
+            {
+                if (Columns.Count > 0 && Columns[0].Width > 1) Columns[0].Width--;
+                Adatta();
+            });
+        }
+
+        void Adatta()
+        {
             if (Columns.Count == 0) return;
             int altre = 0;
             for (int i = 1; i < Columns.Count; i++) altre += Columns[i].Width;

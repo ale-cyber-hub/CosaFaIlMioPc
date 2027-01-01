@@ -16,9 +16,27 @@ Un'app per Windows che spiega in parole semplici quali programmi si collegano a 
 - Avviso quando un programma si collega per la prima volta
 - Indizi su collegamenti regolari, grandi invii e invii mentre non ci sei
 
+Altre schede nella stessa finestra:
+
+| Scheda | Cosa fa |
+|---|---|
+| Dispositivi | Elenca chi è nella tua rete e avvisa se compare un dispositivo nuovo |
+| Porte | Mostra i servizi esposti da PC, router o NAS, solo su indirizzi locali |
+| Link e file | Mostra dove porta davvero un link; hash, firma e programmi travestiti |
+| Password | Verifica se una password è in violazioni note, senza inviarla |
+| Metadati | Toglie posizione e altri dati nascosti da JPEG, PNG, Word, Excel e PowerPoint, in una copia |
+| Avvio | Elenca cosa parte con Windows e avvisa se si aggiunge qualcosa |
+| Strumenti | Base64, hash, JSON, JWT, DNS, generatore di password |
+
 ## Privacy
 
-L'app non legge il contenuto del traffico, non decifra nulla e non invia dati. La cronologia è un file di testo in `%LOCALAPPDATA%\CosaFaIlMioPc`.
+L'app non legge il contenuto del traffico e non decifra nulla. Usa internet solo quando premi un pulsante che lo dice:
+
+- **Segui** contatta il sito del link, senza aprire la pagina.
+- **Verifica** invia a Have I Been Pwned i primi 5 caratteri dell'impronta SHA-1 della password.
+- **DNS** chiede un nome al tuo servizio DNS.
+
+La ricerca dei dispositivi resta nella rete locale. Cronologia, dispositivi noti e impostazioni sono file di testo in `%LOCALAPPDATA%\CosaFaIlMioPc`.
 
 ## Avvio
 
@@ -36,6 +54,11 @@ Cronologia e impostazioni restano nella tua cartella utente, non accanto all'exe
 - Il nome del programma è quello dichiarato dal file: non prova che sia autentico.
 - Con una VPN gli stessi dati possono comparire due volte.
 - Gli avvisi sono indizi: non è un antivirus.
+- I dispositivi in standby possono non rispondere. Nelle reti grandi si controllano solo i 254 indirizzi più vicini.
+- La pulizia dei metadati non gestisce PDF, HEIC e video, e non toglie commenti e revisioni di Word.
+- I file firmati tramite catalogo di Windows risultano senza firma.
+
+Controlla solo reti e dispositivi tuoi o per cui hai il permesso.
 
 ## Licenza
 

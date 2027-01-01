@@ -11,6 +11,9 @@ jobs:
       - name: Logica
         shell: powershell
         run: .\test\Prova.ps1
+      - name: Schede aggiuntive
+        shell: powershell
+        run: .\test\ProvaStrumenti.ps1
       - name: Crea l'exe portatile
         shell: powershell
         run: .\strumenti\CreaExe.ps1

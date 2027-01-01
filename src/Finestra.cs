@@ -34,7 +34,9 @@ namespace CosaFaIlMioPc
         readonly Label stato = new Label();
         readonly CheckBox conserva = new CheckBox();
         readonly Button cancella = new Button(), cambiaLingua = new Button();
-        readonly List<RadioButton> periodi = new List<RadioButton>();
+        readonly List<RadioButton> periodi = new List<RadioButton>(), schede = new List<RadioButton>();
+        readonly List<Pagina> pagine = new List<Pagina>();
+        readonly Panel traffico = new Panel { Dock = DockStyle.Fill };
         readonly NotifyIcon notifica = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly HashSet<string> nuovi = new HashSet<string>();
@@ -103,8 +105,20 @@ namespace CosaFaIlMioPc
             stato.TextAlign = ContentAlignment.MiddleLeft;
             stato.AutoEllipsis = true;
 
-            Controls.Add(divisione);
-            Controls.Add(Comandi(k));
+            traffico.Controls.Add(divisione);
+            traffico.Controls.Add(Comandi(k));
+            Panel centro = new Panel { Dock = DockStyle.Fill };
+            centro.Controls.Add(traffico);
+            pagine.Add(new PaginaDispositivi(k, cartellaDati, new Produttori(Dati.Apri(cartellaApp, "produttori.txt")), Avvisa));
+            pagine.Add(new PaginaPorte(k, processi.Trova));
+            pagine.Add(new PaginaLink(k));
+            pagine.Add(new PaginaPassword(k));
+            pagine.Add(new PaginaMetadati(k));
+            pagine.Add(new PaginaAvvio(k, cartellaDati, Avvisa));
+            pagine.Add(new PaginaStrumenti(k));
+            foreach (Pagina p in pagine) centro.Controls.Add(p);
+            Controls.Add(centro);
+            Controls.Add(Navigazione(k));
             Controls.Add(testata);
             Controls.Add(stato);
 
@@ -134,8 +148,38 @@ namespace CosaFaIlMioPc
             };
         }
 
+        Control Navigazione(float k)
+        {
+            FlowLayoutPanel barra = new FlowLayoutPanel { Dock = DockStyle.Top, Height = (int)(44 * k), BackColor = Tema.Sfondo, Padding = new Padding((int)(12 * k), (int)(6 * k), 0, 0), WrapContents = false };
+            for (int i = 0; i <= pagine.Count; i++)
+            {
+                int questa = i;
+                RadioButton b = new RadioButton { Appearance = Appearance.Button, Checked = i == 0, TextAlign = ContentAlignment.MiddleCenter };
+                b.CheckedChanged += delegate { if (b.Checked) Vai(questa); };
+                b.FlatAppearance.CheckedBackColor = Tema.Scelta;
+                schede.Add(b);
+                Piatto(b, k, new[] { 84, 108, 66, 108, 92, 92, 70, 98 }[i]);
+                b.FlatAppearance.BorderSize = 0;
+                barra.Controls.Add(b);
+            }
+            cambiaLingua.Click += delegate { CambiaLingua(); };
+            barra.Controls.Add(Piatto(cambiaLingua, k, 88));
+            return barra;
+        }
+
+        void Vai(int scheda)
+        {
+            traffico.Visible = scheda == 0;
+            for (int i = 0; i < pagine.Count; i++) pagine[i].Visible = i == scheda - 1;
+        }
+
+        void Avvisa(string titolo, string testo) { notifica.ShowBalloonTip(8000, titolo, testo, ToolTipIcon.Info); }
+
         void Testi()
         {
+            string[] s = Lingua.T("Traffico|Dispositivi|Porte|Link e file|Password|Metadati|Avvio|Strumenti", "Traffic|Devices|Ports|Links, files|Password|Metadata|Startup|Tools").Split('|');
+            for (int i = 0; i < schede.Count; i++) schede[i].Text = s[i];
+            foreach (Pagina p in pagine) p.Testi();
             Text = notifica.Text = Titolo;
             string[] nomi = NomiPeriodi();
             for (int i = 0; i < periodi.Count; i++) periodi[i].Text = nomi[i];
@@ -193,23 +237,21 @@ namespace CosaFaIlMioPc
                 Disegna();
             };
             barra.Controls.Add(Piatto(cancella, k, 178));
-            cambiaLingua.Click += delegate { CambiaLingua(); };
-            barra.Controls.Add(Piatto(cambiaLingua, k, 96));
             return barra;
         }
 
-        static ButtonBase Piatto(ButtonBase b, float k, int larghezza)
+        internal static ButtonBase Piatto(ButtonBase b, float k, int larghezza)
         {
             b.FlatStyle = FlatStyle.Flat;
             b.FlatAppearance.BorderColor = Tema.Bordo;
-            b.FlatAppearance.MouseOverBackColor = Tema.Bordo;
+            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(0, 36, 16);
             b.ForeColor = Tema.Neon;
             b.Size = new Size((int)(larghezza * k), (int)(33 * k));
             b.Margin = new Padding(0, 0, (int)(6 * k), 0);
             return b;
         }
 
-        static void Colonne(ListView l, float k, params object[] v)
+        internal static void Colonne(ListView l, float k, params object[] v)
         {
             for (int i = 0; i < v.Length; i += 2)
                 l.Columns.Add((string)v[i], (int)((int)v[i + 1] * k), i == 0 || (string)v[i] == "Azienda" ? HorizontalAlignment.Left : HorizontalAlignment.Right);
@@ -277,9 +319,10 @@ namespace CosaFaIlMioPc
             List<Identita> mai = registro.Versa(storico, ora);
             foreach (Identita id in mai) nuovi.Add(id.Chiave);
             if (mai.Count > 0)
-                notifica.ShowBalloonTip(8000, mai.Count == 1 ? Lingua.T("Un programma nuovo si è collegato", "A new program connected") : mai.Count + Lingua.T(" programmi nuovi si sono collegati", " new programs connected"),
-                    string.Join(", ", mai.Select(i => Lingua.Mostra(i.Nome)).Take(4)) + Lingua.T(". È la prima volta che lo vedo: controlla se te lo aspetti.", ". I haven't seen it before: check whether you expect it."), ToolTipIcon.Info);
+                Avvisa(mai.Count == 1 ? Lingua.T("Un programma nuovo si è collegato", "A new program connected") : mai.Count + Lingua.T(" programmi nuovi si sono collegati", " new programs connected"),
+                    string.Join(", ", mai.Select(i => Lingua.Mostra(i.Nome)).Take(4)) + Lingua.T(". È la prima volta che lo vedo: controlla se te lo aspetti.", ". I haven't seen it before: check whether you expect it."));
             if (giri % 60 == 0) Salva();
+            foreach (Pagina p in pagine) p.Battito(ora);
 
             // La VPN trasporta il traffico degli altri: si esclude per non contarlo due volte.
             long su = vivi.Where(p => !Spiegazioni.Vpn(p.Id)).Sum(p => p.Inviati), giu = vivi.Where(p => !Spiegazioni.Vpn(p.Id)).Sum(p => p.Ricevuti);
@@ -329,7 +372,7 @@ namespace CosaFaIlMioPc
             stato.ForeColor = errore == "" ? Tema.Tenue : Tema.Ambra;
             stato.Text = errore + (etw == null ? Lingua.T("Senza permessi di amministratore non vedo le quantità di dati, i collegamenti brevi e parte dei nomi.",
                     "Without administrator rights I can't see data amounts, brief connections and some names.")
-                : Lingua.T("Non leggo mai il contenuto del traffico. Nessun dato lascia questo PC.", "I never read traffic content. No data leaves this PC.")
+                : Lingua.T("Non leggo mai il contenuto del traffico. Contatto internet solo dai pulsanti che lo dicono.", "I never read traffic content. I only use the internet from buttons that say so.")
                 + (DateTime.Now - storico.Inizio < TimeSpan.FromDays(1) ? Lingua.T(" Sto imparando i tuoi programmi: avvisi da domani.", " Learning your programs: alerts start tomorrow.") : ""));
         }
 
@@ -352,7 +395,7 @@ namespace CosaFaIlMioPc
         }
 
         // Aggiorna solo le celle cambiate, così l'elenco non sfarfalla e non perde la posizione.
-        static void Riempi(ListView l, List<string[]> righe, string selezionata)
+        internal static void Riempi(ListView l, List<string[]> righe, string selezionata)
         {
             l.BeginUpdate();
             while (l.Items.Count > righe.Count) l.Items.RemoveAt(l.Items.Count - 1);

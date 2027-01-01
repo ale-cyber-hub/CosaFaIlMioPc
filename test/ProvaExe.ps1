@@ -26,5 +26,6 @@ if ($admin) {
     if (-not $curl) { throw 'Il traffico di prova verso example.com non e'' stato misurato' }
     'traffico di prova misurato'
 }
-if (-not $presente) { Remove-Item (Join-Path $dati 'cronologia.tsv'); Remove-Item $dati }
+if (-not (Test-Path (Join-Path $dati 'avvii.tsv'))) { throw 'L''elenco degli avvii automatici non e'' stato letto' }
+if (-not $presente) { 'cronologia.tsv', 'avvii.tsv' | ForEach-Object { Remove-Item (Join-Path $dati $_) }; Remove-Item $dati }
 'Exe provato'

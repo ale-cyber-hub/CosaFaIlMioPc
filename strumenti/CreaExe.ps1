@@ -23,8 +23,8 @@ try {
 } finally { $w.Close() }
 
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /warnaserror+ /codepage:65001 `
-    "/out:$exe" "/win32icon:$ico" "/resource:$radice\dati\intervalli.txt,intervalli.txt" /main:CosaFaIlMioPc.Applicazione `
-    /r:System.Management.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Core.dll "$radice\src\*.cs" "$PSScriptRoot\InfoExe.cs"
+    "/out:$exe" "/win32icon:$ico" "/resource:$radice\dati\intervalli.txt,intervalli.txt" "/resource:$radice\dati\produttori.txt,produttori.txt" /main:CosaFaIlMioPc.Applicazione `
+    /r:System.Management.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.IO.Compression.dll /r:Microsoft.CSharp.dll "$radice\src\*.cs" "$PSScriptRoot\InfoExe.cs"
 if ($LASTEXITCODE) { throw "Compilazione non riuscita ($LASTEXITCODE)" }
 Remove-Item $ico
 "$exe  $([Math]::Round((Get-Item $exe).Length / 1KB)) KB"
